@@ -1,6 +1,6 @@
 "use strict";
 
-const CACHE_NAME = "local-excel-search-v1";
+const CACHE_NAME = "local-excel-search-v2";
 const ASSETS = [
   "./",
   "./index.html",

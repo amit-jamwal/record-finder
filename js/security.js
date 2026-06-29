@@ -22,11 +22,56 @@
     }
   }
 
+  /**
+   * Disables optional library helpers that can create or write workbook data.
+   * The app only needs read/parse/search behavior.
+   */
+  function blockWorkbookEditingApis() {
+    if (!window.XLSX) {
+      return;
+    }
+
+    for (const name of ["write", "writeFile", "writeFileSync", "writeFileAsync", "writeXLSX", "writeFileXLSX"]) {
+      if (name in window.XLSX) {
+        blockApi(window.XLSX, name);
+      }
+    }
+
+    if (!window.XLSX.utils) {
+      return;
+    }
+
+    for (const name of [
+      "aoa_to_sheet",
+      "json_to_sheet",
+      "table_to_sheet",
+      "table_to_book",
+      "book_new",
+      "book_append_sheet",
+      "book_set_sheet_visibility",
+      "sheet_add_aoa",
+      "sheet_add_json",
+      "sheet_add_dom",
+      "sheet_get_cell",
+      "cell_set_number_format",
+      "cell_set_hyperlink",
+      "cell_set_internal_link",
+      "cell_add_comment",
+      "sheet_set_array_formula"
+    ]) {
+      if (name in window.XLSX.utils) {
+        blockApi(window.XLSX.utils, name);
+      }
+    }
+  }
+
   // Block application-level network APIs even if future code accidentally calls them.
   blockApi(window, "fetch");
   blockApi(window, "XMLHttpRequest");
   blockApi(window, "WebSocket");
   blockApi(navigator, "sendBeacon");
+  blockApi(document, "execCommand");
+  blockWorkbookEditingApis();
 
   // Disable common persistence APIs from application code.
   for (const storageName of ["localStorage", "sessionStorage"]) {

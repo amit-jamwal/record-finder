@@ -1,6 +1,6 @@
 # Local Excel Search
 
-A production-ready static Progressive Web App for privately searching local Excel workbooks.
+A production-ready static Progressive Web App for privately searching local Excel workbooks in read-only mode.
 
 ## Privacy model
 
@@ -8,7 +8,9 @@ A production-ready static Progressive Web App for privately searching local Exce
 - The app code does not call `fetch()`, `XMLHttpRequest`, `WebSocket`, analytics, telemetry, ads, cookies, LocalStorage, SessionStorage, or IndexedDB.
 - A strict Content Security Policy sets `connect-src 'none'`.
 - Runtime guards disable common browser network and storage APIs from application code.
+- Runtime guards disable workbook-writing helpers from the bundled spreadsheet library.
 - Imported workbook data is kept only in JavaScript memory.
+- Imported workbooks are parsed for viewing and searching only; the app never writes changes back to them.
 - Clicking **Clear**, closing the tab, or reloading the page releases workbook, index, and export references.
 - The service worker serves only same-origin cached app assets and returns an error for uncached or cross-origin requests.
 
@@ -16,6 +18,7 @@ A production-ready static Progressive Web App for privately searching local Exce
 
 - Import `.xlsx` and `.xls` files using bundled local SheetJS.
 - Search across all worksheets and all columns.
+- View imported rows without add, edit, delete, or save-back controls.
 - Case-insensitive in-memory trigram search index for scalable substring search on large workbooks.
 - Worksheet headers are inferred from the first non-empty row of each sheet and preserved in result labels and CSV export.
 - Pagination at 100 rows per page.
