@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#155e75">
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'none'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; upgrade-insecure-requests">
+  <title>Local Excel Search</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="app-header">
+    <div>
+      <p class="eyebrow">Private offline workbook search</p>
+      <h1>Local Excel Search</h1>
+    </div>
+    <div class="privacy-badge" aria-label="Privacy status">
+      <span class="status-dot" aria-hidden="true"></span>
+      Offline only
+    </div>
+  </header>
+
+  <main class="app-shell">
+    <section class="panel import-panel" aria-labelledby="import-title">
+      <div class="panel-heading">
+        <div>
+          <h2 id="import-title">Import workbook</h2>
+          <p>Select a local .xlsx or .xls file. Data stays in this browser tab memory only.</p>
+        </div>
+        <button id="clearButton" class="button secondary" type="button" disabled>Clear</button>
+      </div>
+
+      <label class="drop-zone" for="fileInput" id="dropZone">
+        <input id="fileInput" type="file" accept=".xlsx,.xls,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">
+        <span class="drop-icon" aria-hidden="true">+</span>
+        <span class="drop-title">Choose Excel file</span>
+        <span class="drop-subtitle">or drag and drop it here</span>
+      </label>
+
+      <div id="progressWrap" class="progress-wrap" hidden>
+        <div class="progress-copy">
+          <span id="progressLabel">Preparing import</span>
+          <span id="progressValue">0%</span>
+        </div>
+        <progress id="progressBar" value="0" max="100"></progress>
+      </div>
+    </section>
+
+    <section class="panel search-panel" aria-labelledby="search-title">
+      <div class="panel-heading">
+        <div>
+          <h2 id="search-title">Search rows</h2>
+          <p>Search is case-insensitive across every worksheet and column.</p>
+        </div>
+        <button id="exportButton" class="button primary" type="button" disabled>Export CSV</button>
+      </div>
+
+      <div class="search-row">
+        <label class="field">
+          <span>Search text</span>
+          <input id="searchInput" type="search" autocomplete="off" spellcheck="false" placeholder="Type to filter rows" disabled>
+        </label>
+      </div>
+
+      <dl class="stats-grid" aria-label="Workbook statistics">
+        <div>
+          <dt>Total rows</dt>
+          <dd id="totalRows">0</dd>
+        </div>
+        <div>
+          <dt>Filtered rows</dt>
+          <dd id="filteredRows">0</dd>
+        </div>
+        <div>
+          <dt>Sheets</dt>
+          <dd id="sheetCount">0</dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="results-panel" aria-labelledby="results-title">
+      <div class="results-toolbar">
+        <h2 id="results-title">Results</h2>
+        <div class="pagination" aria-label="Pagination controls">
+          <button id="prevPage" class="icon-button" type="button" aria-label="Previous page" disabled>&lsaquo;</button>
+          <span id="pageStatus">Page 0 of 0</span>
+          <button id="nextPage" class="icon-button" type="button" aria-label="Next page" disabled>&rsaquo;</button>
+        </div>
+      </div>
+
+      <div id="emptyState" class="empty-state">
+        Import a workbook to search matching rows locally.
+      </div>
+
+      <div class="table-wrap" id="tableWrap" hidden>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Sheet</th>
+              <th scope="col">Row</th>
+              <th scope="col">Matching row data</th>
+            </tr>
+          </thead>
+          <tbody id="resultsBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <noscript>This application requires JavaScript to parse and search Excel files locally.</noscript>
+
+  <script src="js/vendor/xlsx.full.min.js"></script>
+  <script src="js/security.js"></script>
+  <script src="js/excel.js"></script>
+  <script src="js/search.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

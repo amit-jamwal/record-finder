@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">Local Excel Search placeholder icon</title>
+  <rect width="512" height="512" rx="96" fill="#155e75"/>
+  <path fill="#ffffff" d="M128 116h176l80 80v200H128z"/>
+  <path fill="#d7f2ec" d="M304 116v80h80z"/>
+  <path fill="#166534" d="M164 246h184v34H164zm0 60h132v34H164z"/>
+  <circle cx="336" cy="338" r="44" fill="none" stroke="#b45309" stroke-width="26"/>
+  <path stroke="#b45309" stroke-linecap="round" stroke-width="28" d="m368 370 46 46"/>
+</svg>
