@@ -111,3 +111,5 @@ After the first successful load, the service worker caches the app files for off
 
 - `js/vendor/xlsx.full.min.js` is bundled locally. Do not replace it with a CDN URL.
 - The placeholder icon is `icons/icon.svg`; replace it with final branded icons before store-style distribution if needed.
+# record-finder
+A simple privacy-first PWA that lets users open a local `.xlsx` or `.xls` workbook, search across all sheets and columns offline, and export filtered rows to CSV without ever uploading or persisting workbook data.
