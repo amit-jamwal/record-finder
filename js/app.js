@@ -13,7 +13,6 @@
     fileInput: document.getElementById("fileInput"),
     dropZone: document.getElementById("dropZone"),
     clearButton: document.getElementById("clearButton"),
-    exportButton: document.getElementById("exportButton"),
     searchInput: document.getElementById("searchInput"),
     progressWrap: document.getElementById("progressWrap"),
     progressLabel: document.getElementById("progressLabel"),
@@ -27,6 +26,7 @@
     pageStatus: document.getElementById("pageStatus"),
     emptyState: document.getElementById("emptyState"),
     tableWrap: document.getElementById("tableWrap"),
+    resultsHeader: document.getElementById("resultsHeader"),
     resultsBody: document.getElementById("resultsBody")
   };
 
@@ -56,7 +56,6 @@
    */
   function updateControlState() {
     els.clearButton.disabled = !state.imported;
-    els.exportButton.disabled = !state.imported || global.SearchIndex.filteredRows === 0;
     els.searchInput.disabled = !state.imported;
   }
 
@@ -68,6 +67,7 @@
     state.currentPage = page.page || 1;
 
     els.resultsBody.replaceChildren();
+    els.resultsHeader.replaceChildren();
 
     if (page.rows.length === 0) {
       els.tableWrap.hidden = true;
@@ -75,33 +75,25 @@
       els.emptyState.textContent = state.imported ? "No rows match the current search." : "Import a workbook to search matching rows locally.";
     } else {
       const fragment = document.createDocumentFragment();
+      const columns = global.SearchIndex.getColumns(page.rows);
+
+      for (const column of columns) {
+        const th = document.createElement("th");
+        th.scope = "col";
+        th.textContent = column;
+        els.resultsHeader.append(th);
+      }
 
       for (const row of page.rows) {
         const tr = document.createElement("tr");
-        const sheetCell = document.createElement("td");
-        const rowCell = document.createElement("td");
-        const dataCell = document.createElement("td");
-        const cellList = document.createElement("div");
+        const valuesByHeader = new Map(row.cells.map((cell) => [cell.header, cell.value]));
 
-        sheetCell.className = "sheet-cell";
-        rowCell.className = "row-cell";
-        cellList.className = "cell-list";
-
-        sheetCell.textContent = row.sheet;
-        rowCell.textContent = row.rowNumber;
-
-        for (const cell of row.cells) {
-          if (cell.value === "") {
-            continue;
-          }
-
-          const item = document.createElement("span");
-          item.textContent = `${cell.header}: ${cell.value}`;
-          cellList.append(item);
+        for (const column of columns) {
+          const td = document.createElement("td");
+          td.textContent = valuesByHeader.get(column) ?? "";
+          tr.append(td);
         }
 
-        dataCell.append(cellList);
-        tr.append(sheetCell, rowCell, dataCell);
         fragment.append(tr);
       }
 
@@ -171,7 +163,7 @@
 
     try {
       const result = await global.ExcelImporter.importWorkbook(file, setProgress);
-      await global.SearchIndex.buildIndex(result.rows, setProgress);
+      await global.SearchIndex.buildIndex(result.rows, result.headers, setProgress);
       setProgress({ phase: "Import complete", percent: 100 });
       state.sheetCount = result.sheetCount;
       state.currentPage = 1;
@@ -205,30 +197,6 @@
   }
 
   /**
-   * Downloads the current filtered result set as a temporary CSV Blob.
-   */
-  function exportCsv() {
-    if (!state.imported || global.SearchIndex.filteredRows === 0) {
-      return;
-    }
-
-    if (state.objectUrl) {
-      URL.revokeObjectURL(state.objectUrl);
-    }
-
-    const blob = global.SearchIndex.exportFilteredCsv();
-    state.objectUrl = URL.createObjectURL(blob);
-
-    const link = document.createElement("a");
-    link.href = state.objectUrl;
-    link.download = "filtered-results.csv";
-    link.rel = "noopener";
-    document.body.append(link);
-    link.click();
-    link.remove();
-  }
-
-  /**
    * Registers the service worker without calling fetch from application code.
    */
   function registerServiceWorker() {
@@ -242,7 +210,6 @@
   els.fileInput.addEventListener("change", () => importFile(els.fileInput.files[0]));
   els.clearButton.addEventListener("click", clearAll);
   els.searchInput.addEventListener("input", handleSearchInput);
-  els.exportButton.addEventListener("click", exportCsv);
   els.prevPage.addEventListener("click", () => {
     state.currentPage -= 1;
     renderResults();
@@ -266,6 +233,9 @@
     els.dropZone.classList.remove("is-dragging");
     importFile(event.dataTransfer.files[0]);
   });
+
+  window.addEventListener("beforeunload", clearAll);
+  window.addEventListener("pagehide", clearAll);
 
   global.SecurityGuards?.onCleanup(clearAll);
   refreshView();

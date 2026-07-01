@@ -1,12 +1,13 @@
 (function createSearchModule(global) {
   "use strict";
 
-  const PAGE_SIZE = 100;
+  const PAGE_SIZE = 50;
   const MIN_GRAM_LENGTH = 3;
   const BUILD_CHUNK_SIZE = 2_500;
 
   let indexedRows = [];
   let filteredRows = [];
+  let indexedColumns = [];
   let trigramIndex = new Map();
 
   /**
@@ -94,12 +95,19 @@
   /**
    * Stores imported rows in memory and builds a trigram inverted index in chunks.
    * @param {Array} rows
+   * @param {string[]} columns
    * @param {(progress: {phase: string, percent: number}) => void} onProgress
    * @returns {Promise<void>}
    */
-  async function buildIndex(rows, onProgress = () => {}) {
+  async function buildIndex(rows, columns = [], onProgress = () => {}) {
+    if (typeof columns === "function") {
+      onProgress = columns;
+      columns = [];
+    }
+
     indexedRows = Array.isArray(rows) ? rows : [];
     filteredRows = indexedRows;
+    indexedColumns = Array.isArray(columns) ? columns : [];
     trigramIndex = new Map();
 
     for (let index = 0; index < indexedRows.length; index += 1) {
@@ -171,6 +179,27 @@
   }
 
   /**
+   * Returns the union of column headers from the provided rows.
+   * @param {Array} rows
+   * @returns {string[]}
+   */
+  function getColumns(rows = indexedRows) {
+    const columns = indexedColumns.length > 0 ? indexedColumns.slice() : [];
+    const seen = new Set(columns);
+
+    for (const row of rows) {
+      for (const cell of row?.cells || []) {
+        if (cell?.header && !seen.has(cell.header)) {
+          columns.push(cell.header);
+          seen.add(cell.header);
+        }
+      }
+    }
+
+    return columns;
+  }
+
+  /**
    * Escapes a value for RFC 4180-compatible CSV output.
    * @param {string} value
    * @returns {string}
@@ -207,6 +236,7 @@
   function clearIndex() {
     indexedRows = [];
     filteredRows = [];
+    indexedColumns = [];
     trigramIndex = new Map();
   }
 
@@ -215,6 +245,7 @@
     buildIndex,
     search,
     getPage,
+    getColumns,
     exportFilteredCsv,
     clearIndex,
     get totalRows() {
@@ -222,6 +253,9 @@
     },
     get filteredRows() {
       return filteredRows.length;
+    },
+    get columns() {
+      return indexedColumns.slice();
     }
   });
 

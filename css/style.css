@@ -339,12 +339,13 @@ table {
   width: 100%;
   border-collapse: collapse;
   min-width: 720px;
+  border: 1px solid var(--line);
 }
 
 th,
 td {
   padding: 0.8rem 1rem;
-  border-bottom: 1px solid var(--line);
+  border: 1px solid var(--line);
   text-align: left;
   vertical-align: top;
 }
@@ -361,6 +362,7 @@ th {
 
 td {
   color: #263530;
+  overflow-wrap: anywhere;
 }
 
 .sheet-cell,

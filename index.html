@@ -56,7 +56,6 @@
           <h2 id="search-title">Search rows</h2>
           <p>Search is case-insensitive across every worksheet and column.</p>
         </div>
-        <button id="exportButton" class="button primary" type="button" disabled>Export CSV</button>
       </div>
 
       <div class="search-row">
@@ -99,11 +98,7 @@
       <div class="table-wrap" id="tableWrap" hidden>
         <table>
           <thead>
-            <tr>
-              <th scope="col">Sheet</th>
-              <th scope="col">Row</th>
-              <th scope="col">Matching row data</th>
-            </tr>
+            <tr id="resultsHeader"></tr>
           </thead>
           <tbody id="resultsBody"></tbody>
         </table>

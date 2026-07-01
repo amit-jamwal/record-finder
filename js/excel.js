@@ -58,11 +58,24 @@
   }
 
   /**
+   * Copies sheet headers into workbook-level column positions.
+   * @param {string[]} target
+   * @param {string[]} headers
+   */
+  function addWorkbookHeaders(target, headers) {
+    for (let index = 0; index < headers.length; index += 1) {
+      if (!target[index]) {
+        target[index] = headers[index] || `Column ${index + 1}`;
+      }
+    }
+  }
+
+  /**
    * Parses workbook sheets into row records with worksheet headers preserved.
    * The first non-empty row of each sheet is treated as that sheet's header row.
    * @param {File} file
    * @param {(progress: {phase: string, percent: number}) => void} onProgress
-   * @returns {Promise<{rows: Array, sheetCount: number, fileName: string}>}
+   * @returns {Promise<{rows: Array, headers: string[], sheetCount: number, fileName: string}>}
    */
   async function importWorkbook(file, onProgress = () => {}) {
     if (!global.XLSX) {
@@ -82,6 +95,7 @@
     });
 
     const rows = [];
+    const workbookHeaders = [];
     const sheetNames = workbookRef.SheetNames || [];
     const sheetCount = sheetNames.length;
 
@@ -96,6 +110,11 @@
       });
 
       const { headers, firstDataRow } = getSheetHeaders(matrix);
+      const sheetColumnCount = matrix
+        .slice(firstDataRow)
+        .reduce((max, row) => Math.max(max, row.length), headers.length);
+      const sheetHeaders = Array.from({ length: sheetColumnCount }, (_, index) => headers[index] || `Column ${index + 1}`);
+      addWorkbookHeaders(workbookHeaders, sheetHeaders);
 
       for (let rowIndex = firstDataRow; rowIndex < matrix.length; rowIndex += 1) {
         const values = matrix[rowIndex].map(cellToString);
@@ -103,9 +122,11 @@
           continue;
         }
 
-        const cells = values.map((value, index) => ({
-          header: headers[index] || `Column ${index + 1}`,
-          value
+        const columnCount = Math.max(sheetHeaders.length, values.length);
+        const cells = Array.from({ length: columnCount }, (_, index) => ({
+          header: sheetHeaders[index] || `Column ${index + 1}`,
+          index,
+          value: values[index] || ""
         }));
 
         rows.push({
@@ -123,7 +144,7 @@
     }
 
     onProgress({ phase: "Workbook parsed", percent: 95 });
-    return { rows, sheetCount, fileName: file.name };
+    return { rows, headers: workbookHeaders, sheetCount, fileName: file.name };
   }
 
   /**
