@@ -31,7 +31,10 @@
           <h2 id="import-title">Import workbook</h2>
           <p>Select a local .xlsx or .xls file. Data stays in this browser tab memory only.</p>
         </div>
-        <button id="clearButton" class="button secondary" type="button" disabled>Clear</button>
+        <div class="panel-actions">
+          <button id="clearButton" class="button secondary" type="button" disabled>Clear</button>
+          <button id="closeButton" class="button secondary" type="button" disabled>Close</button>
+        </div>
       </div>
 
       <label class="drop-zone" for="fileInput" id="dropZone">
@@ -105,6 +108,19 @@
       </div>
     </section>
   </main>
+
+  <div id="pwaModal" class="modal" hidden>
+    <div class="modal-backdrop" data-close="true"></div>
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="pwaModalTitle">
+      <h3 id="pwaModalTitle">Install Local Excel Search</h3>
+      <p>Install this app on your device to open it faster and keep it available offline.</p>
+      <div class="modal-actions">
+        <button id="installPwaButton" class="button primary" type="button">Install</button>
+        <button id="dismissPwaButton" class="button secondary" type="button">Maybe later</button>
+        <button id="exitPwaButton" class="button secondary" type="button">Exit</button>
+      </div>
+    </div>
+  </div>
 
   <noscript>This application requires JavaScript to parse and search Excel files locally.</noscript>
 

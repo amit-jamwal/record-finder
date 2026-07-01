@@ -6,13 +6,16 @@
     currentPage: 1,
     imported: false,
     objectUrl: null,
-    searchTimer: 0
+    searchTimer: 0,
+    deferredPwaPrompt: null,
+    pwaModalShown: false
   };
 
   const els = {
     fileInput: document.getElementById("fileInput"),
     dropZone: document.getElementById("dropZone"),
     clearButton: document.getElementById("clearButton"),
+    closeButton: document.getElementById("closeButton"),
     searchInput: document.getElementById("searchInput"),
     progressWrap: document.getElementById("progressWrap"),
     progressLabel: document.getElementById("progressLabel"),
@@ -27,7 +30,11 @@
     emptyState: document.getElementById("emptyState"),
     tableWrap: document.getElementById("tableWrap"),
     resultsHeader: document.getElementById("resultsHeader"),
-    resultsBody: document.getElementById("resultsBody")
+    resultsBody: document.getElementById("resultsBody"),
+    pwaModal: document.getElementById("pwaModal"),
+    installPwaButton: document.getElementById("installPwaButton"),
+    dismissPwaButton: document.getElementById("dismissPwaButton"),
+    exitPwaButton: document.getElementById("exitPwaButton")
   };
 
   /**
@@ -56,6 +63,7 @@
    */
   function updateControlState() {
     els.clearButton.disabled = !state.imported;
+    els.closeButton.disabled = !state.imported;
     els.searchInput.disabled = !state.imported;
   }
 
@@ -196,6 +204,55 @@
     }, 180);
   }
 
+  function shouldShowPwaPrompt() {
+    const alreadyInstalled = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone;
+    return !alreadyInstalled && !sessionStorage.getItem("pwa-prompt-dismissed");
+  }
+
+  function showPwaPrompt() {
+    if (!shouldShowPwaPrompt() || state.pwaModalShown) {
+      return;
+    }
+
+    state.pwaModalShown = true;
+    els.pwaModal.hidden = false;
+    document.body.classList.add("modal-open");
+  }
+
+  function hidePwaPrompt() {
+    state.pwaModalShown = false;
+    els.pwaModal.hidden = true;
+    document.body.classList.remove("modal-open");
+  }
+
+  async function installPwa() {
+    if (!state.deferredPwaPrompt) {
+      hidePwaPrompt();
+      return;
+    }
+
+    try {
+      state.deferredPwaPrompt.prompt();
+      await state.deferredPwaPrompt.userChoice;
+    } catch (error) {
+      // Ignore prompt failures and keep the modal dismissible.
+    } finally {
+      state.deferredPwaPrompt = null;
+      hidePwaPrompt();
+    }
+  }
+
+  function exitPwa() {
+    sessionStorage.setItem("pwa-prompt-dismissed", "true");
+    hidePwaPrompt();
+
+    if (typeof navigator.app?.exitApp === "function") {
+      navigator.app.exitApp();
+    } else if (typeof window.close === "function") {
+      window.close();
+    }
+  }
+
   /**
    * Registers the service worker without calling fetch from application code.
    */
@@ -209,7 +266,25 @@
 
   els.fileInput.addEventListener("change", () => importFile(els.fileInput.files[0]));
   els.clearButton.addEventListener("click", clearAll);
+  els.closeButton.addEventListener("click", () => {
+    clearAll();
+    if (typeof window.close === "function") {
+      window.close();
+    }
+  });
   els.searchInput.addEventListener("input", handleSearchInput);
+  els.installPwaButton.addEventListener("click", installPwa);
+  els.dismissPwaButton.addEventListener("click", () => {
+    sessionStorage.setItem("pwa-prompt-dismissed", "true");
+    hidePwaPrompt();
+  });
+  els.exitPwaButton.addEventListener("click", exitPwa);
+  els.pwaModal.addEventListener("click", (event) => {
+    if (event.target.dataset.close === "true") {
+      sessionStorage.setItem("pwa-prompt-dismissed", "true");
+      hidePwaPrompt();
+    }
+  });
   els.prevPage.addEventListener("click", () => {
     state.currentPage -= 1;
     renderResults();
@@ -236,6 +311,16 @@
 
   window.addEventListener("beforeunload", clearAll);
   window.addEventListener("pagehide", clearAll);
+  window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    state.deferredPwaPrompt = event;
+    window.setTimeout(showPwaPrompt, 1200);
+  });
+  window.addEventListener("appinstalled", () => {
+    state.deferredPwaPrompt = null;
+    sessionStorage.setItem("pwa-prompt-dismissed", "true");
+    hidePwaPrompt();
+  });
 
   global.SecurityGuards?.onCleanup(clearAll);
   refreshView();
